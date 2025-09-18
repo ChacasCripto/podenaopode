@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>DETECT</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background-color: #800080;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+        #logo {
+            width: 150px;
+            height: 150px;
+            margin-bottom: 20px;
+        }
+        h1 {
+            font-size: 48px;
+            margin: 0 0 30px 0;
+        }
+        button {
+            padding: 15px 30px;
+            margin: 10px;
+            font-size: 20px;
+            cursor: pointer;
+            border: none;
+            border-radius: 10px;
+        }
+        #animal-buttons button {
+            background-color: #ffffff;
+            color: #800080;
+        }
+        #take-photo-btn {
+            background-color: #00ff00;
+            color: black;
+        }
+        #result {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 20px;
+            padding: 20px;
+            border-radius: 10px;
+        }
+        #result img {
+            width: 300px;
+            height: 300px;
+            object-fit: cover;
+            margin-bottom: 20px;
+        }
+        #fruit-name {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+        #explanation {
+            font-size: 20px;
+        }
+    </style>
+</head>
+<body>
+    <img id="logo" src="logo.png" alt="Logo">
+    <h1>DETECT</h1>
+
+    <div id="animal-buttons">
+        <button id="btn-gato">GATO</button>
+        <button id="btn-cachorro">CACHORRO</button>
+    </div>
+
+    <div id="photo-section" style="display:none;">
+        <input type="file" id="file-input" accept="image/*" capture="environment" style="display:none;">
+        <button id="take-photo-btn">TIRAR FOTO / ENVIAR IMAGEM</button>
+    </div>
+
+    <div id="result">
+        <img id="fruit-photo" src="" alt="Foto">
+        <div id="fruit-name"></div>
+        <div id="explanation"></div>
+    </div>
+
+    <script>
+        let animal = '';
+        const btnGato = document.getElementById('btn-gato');
+        const btnCachorro = document.getElementById('btn-cachorro');
+        const animalButtons = document.getElementById('animal-buttons');
+        const photoSection = document.getElementById('photo-section');
+        const fileInput = document.getElementById('file-input');
+        const takePhotoBtn = document.getElementById('take-photo-btn');
+
+        btnGato.addEventListener('click', () => selectAnimal('gato'));
+        btnCachorro.addEventListener('click', () => selectAnimal('cachorro'));
+        takePhotoBtn.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', handleFile);
+
+        function selectAnimal(selected) {
+            animal = selected;
+            animalButtons.style.display = 'none';
+            photoSection.style.display = 'flex';
+        }
+
+        function handleFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                sendPhotoToBackend(e.target.result);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function sendPhotoToBackend(base64Image) {
+            const payload = {
+                animal: animal,
+                image: base64Image
+            };
+
+            fetch('http://192.168.15.8:8000/check-fruit', { // <-- seu backend
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            })
+            .then(response => response.json())
+            .then(data => {
+                showResult(base64Image, data.fruit || 'Fruta detectada', data.message || 'Seguro');
+            })
+            .catch(err => {
+                console.error(err);
+                showResult(base64Image, 'Erro', 'Não foi possível conectar ao backend');
+            });
+        }
+
+        function showResult(imgData, fruitName, explanation) {
+            document.getElementById('photo-section').style.display = 'none';
+            const resultDiv = document.getElementById('result');
+            const fruitPhoto = document.getElementById('fruit-photo');
+            const fruitNameDiv = document.getElementById('fruit-name');
+            const explanationDiv = document.getElementById('explanation');
+
+            fruitPhoto.src = imgData;
+            fruitNameDiv.textContent = fruitName;
+            explanationDiv.textContent = explanation;
+
+            if (explanation.toLowerCase().includes('não')) {
+                resultDiv.style.backgroundColor = '#ff0000';
+            } else {
+                resultDiv.style.backgroundColor = '#00ff00';
+            }
+
+            resultDiv.style.display = 'flex';
+        }
+    </script>
+</body>
+</html>
